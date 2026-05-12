@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ulangan Harian Jaringan Komputer & Keamanan Siber</title>
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #f4f7f6; padding: 20px; color: #333; line-height: 1.6; }
+        .container { max-width: 850px; margin: 0 auto; background: #fff; padding: 30px; border-radius: 10px; box-shadow: 0 4px 8px rgba(0,0,0,0.1); }
+        h1 { text-align: center; color: #2c3e50; border-bottom: 2px solid #3498db; padding-bottom: 15px; margin-bottom: 20px; }
+        
+        .student-info { background: #e8f4fd; padding: 20px; border-radius: 8px; margin-bottom: 25px; border-left: 5px solid #3498db; }
+        .student-info label { display: block; margin: 10px 0 5px; font-weight: 600; }
+        .student-info input, .student-info select { width: 100%; padding: 10px; border: 1px solid #bdc3c7; border-radius: 5px; font-size: 1em; box-sizing: border-box; }
+        
+        .question-block { margin-bottom: 25px; background: #fafafa; padding: 20px; border-radius: 8px; border: 1px solid #e0e0e0; }
+        .question-text { font-weight: bold; font-size: 1.1em; margin-bottom: 15px; color: #2c3e50; }
+        .options { list-style-type: upper-alpha; margin-left: 10px; padding-left: 20px; }
+        .options li { margin-bottom: 8px; padding: 5px; border-radius: 4px; transition: background 0.2s; }
+        .options li:hover { background-color: #eaeded; }
+        .options input { margin-right: 10px; }
+        
+        .submit-btn { display: block; width: 100%; padding: 15px; background: #27ae60; color: white; border: none; border-radius: 8px; font-size: 1.2em; font-weight: bold; cursor: pointer; margin: 30px 0; transition: background 0.3s; }
+        .submit-btn:hover { background: #219a52; }
+        
+        .result-box { display: none; text-align: center; padding: 25px; background: #e8f8f5; border-radius: 10px; border: 2px solid #1abc9c; margin-top: 20px; }
+        .result-box.show { display: block; animation: fadeIn 0.5s; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        
+        .score-display { font-size: 3em; font-weight: bold; color: #27ae60; margin: 10px 0; }
+        .score-text { font-size: 1.3em; color: #2c3e50; margin-bottom: 15px; }
+        .feedback { font-style: italic; color: #7f8c8d; }
+        .feedback.excellent { color: #27ae60; }
+        .feedback.good { color: #2980b9; }
+        .feedback.need-improve { color: #e67e22; }
+        
+        .required { color: #e74c3c; }
+        .error-msg { color: #e74c3c; font-weight: 500; display: none; margin: 10px 0; }
+        
+        @media (max-width: 600px) {
+            .container { padding: 15px; }
+            .score-display { font-size: 2.5em; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Ulangan Harian<br>Jaringan Komputer & Keamanan Siber</h1>
+        
+        <!-- Form Identitas Siswa -->
+        <div class="student-info">
+            <label for="studentName">Nama Lengkap <span class="required">*</span></label>
+            <input type="text" id="studentName" placeholder="Masukkan nama Anda" required>
+            
+            <label for="studentClass">Kelas <span class="required">*</span></label>
+            <select id="studentClass" required>
+                <option value="">-- Pilih Kelas --</option>
+                <option value="X PPLG">X PPLG</option>
+                <option value="X AKL">X AKL</option>
+            </select>
+            <div class="error-msg" id="formError">Harap lengkapi nama dan kelas sebelum mengerjakan!</div>
+        </div>
+
+        <!-- Form Quiz -->
+        <form id="quizForm">
+            <!-- Soal 1-50 akan digenerate oleh JavaScript -->
+            <div id="questionsContainer"></div>
+            
+            <button type="button" class="submit-btn" onclick="submitQuiz()">Kirim Jawaban & Lihat Nilai</button>
+        </form>
+
+        <!-- Hasil Nilai -->
+        <div class="result-box" id="resultBox">
+            <h2>Hasil Ulangan</h2>
+            <p class="score-text" id="studentResult"></p>
+            <div class="score-display" id="finalScore">0</div>
+            <p class="feedback" id="feedbackText"></p>
+            <button class="submit-btn" style="background:#3498db;margin-top:15px" onclick="location.reload()">Kerjakan Lagi</button>
+        </div>
+    </div>
+
+    <script>
+        // Kunci jawaban (A=0, B=1, C=2, D=3)
+        const answerKey = [
+            0,1,2,3,2,1,3,0,1,1, // 1-10
+            0,1,2,1,2,1,0,1,1,1, // 11-20
+            1,2,1,1,2,0,1,2,2,1, // 21-30
+            2,2,2,0,1,1,1,1,2,0, // 31-40
+            0,1,1,1,1,1,0,1,0,2  // 41-50
+        ];
+
+        // Daftar soal
+        const questions = [
+            { q: "Apakah pengertian dari topologi jaringan?", options: ["Bentuk atau susunan hubungan antar perangkat komputer dalam sebuah jaringan.", "Program berbahaya yang menyusup ke sistem.", "Alamat unik berupa angka untuk mengenali perangkat.", "Tempat penyimpanan data digital di internet."] },
+            { q: "Pada topologi jaringan apa semua komputer terhubung ke satu kabel utama (backbone)?", options: ["Topologi Star", "Topologi Bus", "Topologi Ring", "Topologi Mesh"] },
+            { q: "Apa kekurangan utama dari Topologi Bus?", options: ["Sangat mahal dan rumit.", "Jika perangkat pusat mati, jaringan terputus.", "Jika kabel utama putus, seluruh jaringan terganggu.", "Data mengalir hanya satu arah."] },
+            { q: "Topologi yang menggunakan switch atau hub sebagai pusat penghubung semua perangkat adalah...", options: ["Mesh", "Ring", "Bus", "Star"] },
+            { q: "Berdasarkan analisis kelompok 2, mengapa Topologi Star sangat cocok digunakan di sekolah?", options: ["Karena memiliki kestabilan mutlak tanpa gangguan sedikitpun.", "Karena paling murah dan menggunakan paling sedikit kabel.", "Karena mudah dikelola, mudah disesuaikan, dan kegagalan satu klien tidak memengaruhi yang lain.", "Karena menghubungkan semua perangkat secara langsung membentuk jaring."] },
+            { q: "Apa itu Phishing?", options: ["Program yang merusak file dan perangkat keras.", "Teknik penipuan menyamar sebagai pihak terpercaya untuk mencuri data pribadi.", "Kumpulan server untuk menyimpan data digital.", "Aturan sopan santun dalam berinternet."] },
+            { q: "Malware yang mengunci data atau perangkat korban, kemudian meminta bayaran untuk membukanya disebut...", options: ["Adware", "Spyware", "Trojan", "Ransomware"] },
+            { q: "Mengapa menyimpan password secara langsung (plaintext) di dalam kode program sangat berbahaya?", options: ["Karena kode program bisa diakses orang lain, sehingga password rentan bocor.", "Karena akan memperlambat kinerja komputer.", "Karena password akan otomatis terenkripsi dan tidak bisa dibaca lagi.", "Karena compiler akan menolak kode tersebut."] },
+            { q: "Cara yang benar dan aman untuk mengelola password di dalam kode program adalah dengan...", options: ["Menulisnya di baris komentar.", "Menyimpannya di file .env (environment variable).", "Menulisnya dalam bentuk huruf kapital semua.", "Menggunakan topologi Mesh."] },
+            { q: "Fungsi utama dari perangkat Switch adalah...", options: ["Menghubungkan jaringan lokal dengan internet.", "Meneruskan data antar komputer dalam jaringan lokal berdasarkan MAC Address.", "Mengubah sinyal digital menjadi analog.", "Memperluas jangkauan sinyal."] },
+            { q: "Perangkat yang berfungsi untuk menghubungkan dua atau lebih jaringan yang berbeda dan menentukan rute data adalah...", options: ["Router", "Hub", "Switch", "Repeater"] },
+            { q: "Perangkat keamanan yang berfungsi memantau dan menyaring lalu lintas data yang masuk dan keluar jaringan adalah...", options: ["Bridge", "Firewall", "Modem", "Server"] },
+            { q: "Dalam interaksi web atau basis data, tugas utama dari seorang 'Client' adalah...", options: ["Menyimpan seluruh basis data secara independen.", "Menyediakan layanan dan memproses transaksi yang kompleks.", "Mengirimkan permintaan ke server dan menampilkan antarmuka.", "Menghubungkan sinyal Wi-Fi dari satelit."] },
+            { q: "Protokol yang digunakan secara khusus untuk pertukaran atau transfer file antar perangkat di jaringan adalah...", options: ["WWW", "FTP (File Transfer Protocol)", "VoIP", "TCP/IP"] },
+            { q: "Layanan apa yang memungkinkan pengguna mengerjakan satu file laporan secara bersama-sama dalam waktu yang sama dari lokasi berbeda?", options: ["Email", "Topologi Mesh", "Cloud Storage (seperti Google Drive)", "Local Area Network (LAN)"] },
+            { q: "IP Address adalah singkatan dari...", options: ["Internal Protocol Address", "Internet Protocol Address", "Information Provider Address", "Intranet Personal Address"] },
+            { q: "Apa fungsi dari Domain di internet?", options: ["Untuk menggantikan alamat IP agar nama website lebih mudah diingat manusia.", "Untuk mengubah file gambar menjadi teks.", "Untuk mempercepat koneksi Wi-Fi di rumah.", "Untuk menyimpan file komputer layaknya hard disk."] },
+            { q: "Berdasarkan materi, analogi yang paling tepat untuk IP Address dan Domain adalah...", options: ["IP Address = nama toko, Domain = letak rak.", "IP Address = koordinat lokasi berupa angka, Domain = nama tempat/gedung.", "IP Address = kunci rumah, Domain = pagar rumah.", "IP Address = jalan tol, Domain = mobil."] },
+            { q: "Apa alasan utama tidak cukup hanya menggunakan alamat 'Localhost' untuk sebuah website?", options: ["Sangat rentan terhadap malware.", "Hanya bisa diakses oleh perangkat itu sendiri dan tidak terlihat oleh publik.", "Membutuhkan kabel fiber optik yang mahal.", "Server akan memblokir secara otomatis."] },
+            { q: "Laboratorium sekolah paling cocok menggunakan jenis jaringan apa?", options: ["MAN", "LAN", "WAN", "PAN"] },
+            { q: "Salah satu kelebihan menggunakan LAN di laboratorium komputer sekolah adalah...", options: ["Menghubungkan cabang sekolah yang berada di luar negeri.", "Kecepatan transfer data yang tinggi dan berbagi sumber daya seperti printer dengan mudah.", "Dapat dikontrol langsung dari pemerintah pusat kota.", "Tidak perlu menggunakan kabel maupun perangkat switch."] },
+            { q: "Internet yang kita gunakan sehari-hari, yang jangkauannya global antar benua, merupakan contoh dari jaringan...", options: ["LAN (Local Area Network)", "MAN (Metropolitan Area Network)", "WAN (Wide Area Network)", "VLAN (Virtual LAN)"] },
+            { q: "Tindakan menyebarkan informasi palsu yang tidak benar disebut sebagai...", options: ["Phishing", "Hoax", "Cyberbullying", "Trojan"] },
+            { q: "Manakah yang BUKAN merupakan etika yang baik saat menggunakan internet?", options: ["Menghargai karya orang lain.", "Sopan dalam berkomunikasi.", "Melakukan cyberbullying secara sembunyi-sembunyi.", "Tidak menyebarkan hoax."] },
+            { q: "Salah satu dampak positif keberadaan internet dalam bidang pendidikan adalah...", options: ["Meningkatkan kecanduan media sosial.", "Mendukung pembelajaran online dan memudahkan pencarian referensi luas.", "Menurunkan interaksi sosial antar siswa secara fisik.", "Mempercepat penyebaran malware."] },
+            { q: "Jenis kabel transmisi data yang mendukung kecepatan transfer sangat tinggi menggunakan cahaya adalah...", options: ["Coaxial", "UTP", "Fiber Optic", "Kabel Telepon"] },
+            { q: "NIC (Network Interface Card) pada perangkat jaringan berfungsi untuk...", options: ["Menyebarkan gelombang internet tanpa kabel.", "Memperluas jarak sinyal kabel.", "Kartu fisik yang ditanam pada komputer agar perangkat bisa terhubung ke jaringan.", "Mencegah serangan peretas dari luar."] },
+            { q: "Jaringan yang bisa mencakup skala satu kota secara keseluruhan untuk menghubungkan berbagai LAN di dalamnya disebut...", options: ["WAN", "MAN", "PAN", "Internet"] },
+            { q: "Apa kelebihan topologi Ring?", options: ["Sangat kebal terhadap gangguan satu titik.", "Semua data mengalir teratur dengan performa stabil pada trafik rendah.", "Instalasinya paling murah dibanding yang lain.", "Menggunakan banyak switch."] },
+            { q: "Serangan penipuan berupa tautan berbahaya yang dikirim melalui media SMS disebut...", options: ["Vishing", "Smishing", "Whaling", "Pharming"] },
+            { q: "Berdasarkan pemaparan kelompok 4, VoIP (Voice over IP) digunakan untuk layanan...", options: ["Pertukaran file berukuran besar.", "Pengiriman surat elektronik secara terjadwal.", "Komunikasi suara (telepon) secara langsung menggunakan internet.", "Menyimpan seluruh database perusahaan."] },
+            { q: "Menghubungkan jaringan kabel yang ada ke sebuah titik agar perangkat lain bisa mengakses jaringan nirkabel (Wi-Fi) adalah fungsi dari...", options: ["Access Point", "Modem Dial-up", "NIC", "Kabel UTP"] },
+            { q: "Jika satu node (komputer) dalam Topologi Mesh mengalami kerusakan, apa yang terjadi pada jaringan?", options: ["Seluruh jaringan mati total.", "Pusat Hub akan rusak dan terbakar.", "Tidak mengganggu jaringan, karena data akan melewati jalur alternatif ke perangkat lain.", "Alamat IP akan diubah ke Domain secara paksa."] },
+            { q: "Worm merupakan salah satu varian malware. Apa perilaku utama dari Worm?", options: ["Memata-matai penekanan tombol keyboard.", "Menempel pada file Word yang sedang dibuka pengguna.", "Dapat menggandakan diri dan menyebar mandiri melalui jaringan tanpa bantuan pengguna.", "Mengkripsi semua data dan meminta bitcoin."] },
+            { q: "Jika seorang administrator perlu mengekspansi jaringan nirkabel di sekolah untuk menjangkau perpustakaan, perangkat apa yang tepat ditambahkan?", options: ["Access Point atau Repeater tambahan", "Menambah Firewall", "Hanya membeli nama Domain baru", "Menambahkan Server baru"] },
+            { q: "Contoh ekstensi domain (TLD) yang biasa digunakan secara publik adalah...", options: [".exe", ".com, .net, dan .org", ".mp4", "192.168.x.x"] },
+            { q: "Salah satu kelemahan Topologi Mesh jika ingin diaplikasikan di sekolah yang memiliki dana sangat terbatas adalah...", options: ["Instalasinya termudah dibandingkan tipe lain.", "Mewajibkan penggunaan server luar negeri.", "Terlalu boros kabel, biaya mahal, dan tingkat kompleksitasnya sangat tinggi.", "Hanya bisa dipakai untuk 3 komputer maksimal."] },
+            { q: "Ketika Anda mengetik kata sandi di situs perbankan palsu, itu berarti Anda kemungkinan baru saja terkena teknik serangan...", options: ["Hardware failure", "Phishing", "Topologi Ring Loop", "Penyimpanan Cloud"] },
+            { q: "Salah satu dampak negatif dari kecanduan menggunakan media sosial tanpa henti adalah...", options: ["Memperluas jejaring pendidikan yang mumpuni.", "Meningkatnya keamanan jaringan sekolah secara drastis.", "Menurunnya interaksi sosial di dunia nyata serta masalah fokus.", "Kecepatan IP Address meningkat drastis."] },
+            { q: "Pola komunikasi dalam topologi Star terpusat pada perangkat...", options: ["Switch atau Hub", "Penyedia Jaringan Utama (ISP)", "Kabel Bawah Laut", "Browser Web"] },
+            { q: "Program khusus yang memonitor ketukan tombol di keyboard secara diam-diam untuk mencuri kata sandi sering dikategorikan sebagai jenis malware apa?", options: ["Keylogger", "Adware", "Cloud Storage", "Fiber Optic"] },
+            { q: "Pihak yang memanggil atau meminta suatu alamat IP dari sistem server disebut sebagai...", options: ["Modem", "Client (klien)", "Localhost", "Router Sentral"] },
+            { q: "Salah satu kelebihan menggunakan sistem Google Drive atau OneDrive sebagai Cloud Storage adalah...", options: ["Tidak memerlukan koneksi internet sama sekali.", "Bisa melakukan pencadangan foto dan dokumen secara otomatis meskipun pindah perangkat.", "Komputer menjadi tahan air.", "Melindungi sekolah dari serangan ransomware tanpa pasang antivirus."] },
+            { q: "Apa fungsi Repeater dalam jaringan LAN kabel yang membentang sangat panjang?", options: ["Merubah data angka menjadi huruf abjad.", "Memperbarui atau memperkuat pancaran energi sinyal agar mencapai jarak yang lebih jauh lagi tanpa melemah.", "Menambahkan nama Domain secara otomatis.", "Menyebarkan virus internet."] },
+            { q: "Di bawah ini, alasan keamanan yang membedakan HTTP dan HTTPS, sehingga kita dianjurkan menghindari login akun di situs HTTP adalah...", options: ["HTTP terlalu canggih dan berat bagi browser.", "HTTP tidak memiliki protokol enkripsi sehingga data (termasuk password) rawan disadap.", "HTTP dikembangkan khusus untuk menyebarkan malware.", "HTTP otomatis mengirim pesan WhatsApp palsu."] },
+            { q: "Pesan berantai atau email yang mencurigakan, memintamu menekan tombol 'KLIK DI SINI UNTUK KLAIM HADIAH', sangat berpotensi sebagai teknik rekayasa sosial yang disebut...", options: ["Topologi Jaringan", "Phishing", "Network Interface", "File Transfer Protocol"] },
+            { q: "Sistem yang berperan menampung halaman atau web page agar tetap aktif 24 jam sehari dinamakan dengan...", options: ["Web Hosting (Server Hosting)", "Client Komputer", "Modem Biasa", "LAN Laboratorium"] },
+            { q: "Apa kelemahan bila kita tidak berhati-hati memberikan perizinan aplikasi di gawai kita, seperti kamera dan pelacakan lokasi sembarangan?", options: ["Internet gawai akan putus dengan sendirinya.", "Kita memperbesar risiko ancaman invasi Spyware dan pencurian privasi diam-diam.", "Memperluas kekuatan Topologi Star gawai.", "Mendapat sertifikat IP bebas hambatan."] },
+            { q: "Ketika Anda berkolaborasi menggunakan file Cloud di luar negeri dan terjadi putus jaringan kabel bawah laut internasional, secara logika akses Anda pada sistem cloud tersebut...", options: ["Menjadi terhambat atau terputus total karena jalur WAN internasional putus.", "Tidak masalah, data akan meloncat langsung via Switch ruangan.", "Data cloud akan tercetak otomatis di kertas.", "Server cloud luar negeri akan masuk ke dalam harddisk kita seketika."] },
+            { q: "Pada arsitektur jaringan berbasis kabel koaksial atau UTP, komponen yang diibaratkan sebagai 'pusat lalu lintas pintar' dalam mengatur data menyebrang antar komputer di sekolah adalah...", options: ["Repeater pengulang", "Kabel utama peningkat arus", "Switch berbasis alamat MAC", "Monitor komputer"] }
+        ];
+
+        // Generate soal ke HTML
+        function renderQuestions() {
+            const container = document.getElementById('questionsContainer');
+            questions.forEach((item, index) => {
+                const qNum = index + 1;
+                const optionsHTML = item.options.map((opt, i) => 
+                    `<li><label><input type="radio" name="q${index}" value="${i}"> ${String.fromCharCode(65+i)}. ${opt}</label></li>`
+                ).join('');
+                
+                container.innerHTML += `
+                    <div class="question-block">
+                        <div class="question-text">${qNum}. ${item.q}</div>
+                        <ol class="options">${optionsHTML}</ol>
+                    </div>
+                `;
+            });
+        }
+
+        // Submit & Hitung Nilai
+        function submitQuiz() {
+            const name = document.getElementById('studentName').value.trim();
+            const kelas = document.getElementById('studentClass').value;
+            const errorMsg = document.getElementById('formError');
+            
+            // Validasi
+            if (!name || !kelas) {
+                errorMsg.style.display = 'block';
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+                return;
+            }
+            errorMsg.style.display = 'none';
+            
+            // Hitung jawaban benar
+            let score = 0;
+            questions.forEach((_, index) => {
+                const selected = document.querySelector(`input[name="q${index}"]:checked`);
+                if (selected && parseInt(selected.value) === answerKey[index]) {
+                    score++;
+                }
+            });
+            
+            // Hitung nilai akhir (skala 100)
+            const finalScore = Math.round((score / questions.length) * 100);
+            
+            // Tampilkan hasil
+            document.getElementById('studentResult').textContent = `${name} - Kelas ${kelas}`;
+            document.getElementById('finalScore').textContent = finalScore;
+            
+            // Feedback berdasarkan nilai
+            const feedbackEl = document.getElementById('feedbackText');
+            if (finalScore >= 90) {
+                feedbackEl.textContent = "Luar biasa! Penguasaan materi Anda sangat excellent!";
+                feedbackEl.className = "feedback excellent";
+            } else if (finalScore >= 75) {
+                feedbackEl.textContent = "Bagus! Terus tingkatkan pemahaman Anda.";
+                feedbackEl.className = "feedback good";
+            } else {
+                feedbackEl.textContent = "Jangan menyerah! Pelajari kembali materi dan coba lagi.";
+                feedbackEl.className = "feedback need-improve";
+            }
+            
+            // Scroll ke hasil & tampilkan
+            document.getElementById('resultBox').classList.add('show');
+            document.getElementById('quizForm').style.display = 'none';
+            window.scrollTo({ top: document.body.scrollHeight, behavior: 'smooth' });
+        }
+
+        // Render soal saat halaman load
+        window.onload = renderQuestions;
+    </script>
+</body>
+</html>
